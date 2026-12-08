@@ -58,7 +58,16 @@ fn solve1(input: &str) -> u64 {
     }
     sum
 }
-fn solve2(input: &str) -> u64 { 0 }
+fn solve2(input: &str) -> u64 {
+    let barcode = input.lines().join("").into_bytes();
+
+
+    let len = barcode.len();
+    println!("{len}");
+
+    0
+    
+}
 
 #[cfg(test)]
 mod tests {
@@ -77,8 +86,24 @@ o??v???y
         assert_eq!(solve1(INPUT), 16);
     }
 
-    // #[test]
-    // fn part2() {
-    //     assert_eq!(solve2(INPUT), todo!());
-    // }
+    const INPUT2: &str = "\
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+
+    #[test]
+    fn part2() {
+        assert_eq!(solve2(INPUT2), 16);
+    }
 }
