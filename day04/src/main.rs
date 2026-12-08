@@ -1,4 +1,6 @@
-#![feature(coroutines, coroutine_trait, stmt_expr_attributes, gen_blocks)]
+#![feature(coroutines, gen_blocks)]
+
+use std::collections::VecDeque;
 
 use itertools::Itertools;
 use smallvec::{SmallVec, ToSmallVec};
@@ -15,21 +17,32 @@ fn main() {
 }
 
 fn variants(barcode: &[u8]) -> impl Iterator<Item = SmallVec<[u8; 12]>> {
-    gen move {
-        let mut stack = Vec::new();
-        stack.push(barcode.to_smallvec());
+    let mut colors: Vec<u8> = barcode
+        .iter()
+        .copied()
+        .unique()
+        .filter(|c| *c != b'?')
+        .collect();
 
-        while let Some(barcode) = stack.pop() {
+    if colors.is_empty() {
+        colors.push(b'r');
+    }
+
+    gen move {
+        let mut queue = VecDeque::new();
+        queue.push_back(barcode.to_smallvec());
+
+        while let Some(barcode) = queue.pop_front() {
             if let Some(i) = barcode
                 .iter()
                 .enumerate()
                 .find(|(_, c)| **c == b'?')
                 .map(|(i, _)| i)
             {
-                for c in b"roygbv" {
+                for c in &colors {
                     let mut barcode = barcode.clone();
                     barcode[i] = *c;
-                    stack.push(barcode)
+                    queue.push_back(barcode)
                 }
             } else {
                 yield barcode;
@@ -46,10 +59,6 @@ fn solve1(input: &str) -> u64 {
             let n = variant.len();
             for i in 1..=n {
                 if variant[..i].iter().cycle().zip(&variant).all(|(x,y)| *x == *y) {
-                    // let variant = str::from_utf8(&variant).unwrap();
-                    // let pat = &variant[..i];
-                    // let barcode = str::from_utf8(barcode).unwrap();
-                    // println!("[{barcode}] Got {i} with {variant} and pattern {pat}");
                     best = best.min(i);
                 }
             }
@@ -59,14 +68,8 @@ fn solve1(input: &str) -> u64 {
     sum
 }
 fn solve2(input: &str) -> u64 {
-    let barcode = input.lines().join("").into_bytes();
-
-
-    let len = barcode.len();
-    println!("{len}");
-
-    0
-    
+    let barcode: Vec<u8> = input.lines().join("").into_bytes();
+    todo!()
 }
 
 #[cfg(test)]
@@ -81,12 +84,7 @@ o??v???y
 ??b?????
 ???";
 
-    #[test]
-    fn part1() {
-        assert_eq!(solve1(INPUT), 16);
-    }
-
-    const INPUT2: &str = "\
+    const INPUT2: &str = "
 rro??
 ?g
 ?g???
@@ -101,9 +99,13 @@ b?g??
 ??
 ?????
 ?r??v?r";
-
     #[test]
-    fn part2() {
-        assert_eq!(solve2(INPUT2), 16);
+    fn part1() {
+        assert_eq!(solve1(INPUT), 16);
     }
+
+    // #[test]
+    // fn part2() {
+    //     assert_eq!(solve2(INPUT), todo!());
+    // }
 }
